@@ -1,0 +1,66 @@
+import streamlit as st
+from PIL import Image
+from pymongo import MongoClient
+from datetime import datetime
+import re
+
+# --- MongoDB Setup ---
+MONGO_URI = "mongodb+srv://<username>:<password>@cluster0.mongodb.net/?retryWrites=true&w=majority"
+client = MongoClient(MONGO_URI)
+db = client["CarbonApp"]
+donation_col = db["donations"]
+
+# --- Page Config ---
+st.set_page_config(page_title="UPI Tree Donation", layout="centered")
+st.title("🌱 Donate via UPI QR Code")
+
+# --- Show QR Code ---
+st.markdown("### 📲 Scan to Donate")
+qr_image = Image.open("media/GooglePay_QR.webp")
+st.image(qr_image, caption="Scan this QR with GPay, PhonePe, Paytm, etc.", use_column_width=False)
+
+st.markdown("""
+**UPI ID** (if QR doesn’t work): `yourupi@bank`  
+💡 Every ₹100 you donate helps plant a tree!
+""")
+
+# --- UPI Confirmation Form ---
+st.markdown("---")
+st.markdown("### 🤝 Confirm Your Donation")
+
+with st.form("upi_donation_form"):
+    name = st.text_input("Full Name")
+    email = st.text_input("Email Address")
+    phone = st.text_input("Phone Number")
+    amount = st.number_input("Donation Amount (₹)", min_value=1)
+    payment_id = st.text_input("Transaction/Reference ID from your UPI App")
+
+    submit = st.form_submit_button("✅ Confirm Donation")
+
+# --- Validation Helpers ---
+def is_valid_email(email):
+    return re.match(r"[^@]+@[^@]+\.[^@]+", email)
+
+def is_valid_phone(phone):
+    return phone.isdigit() and len(phone) == 10
+
+if submit:
+    if not all([name, email, phone, amount, payment_id]):
+        st.warning("⚠️ Please fill in all fields.")
+    elif not is_valid_email(email):
+        st.warning("📧 Invalid email format.")
+    elif not is_valid_phone(phone):
+        st.warning("📱 Phone number must be 10 digits.")
+    else:
+        donation_record = {
+            "name": name,
+            "email": email,
+            "phone": phone,
+            "amount": amount,
+            "payment_id": payment_id,
+            "timestamp": datetime.now()
+        }
+        donation_col.insert_one(donation_record)
+        st.success(f"🎉 Thank you, {name}! Your donation of ₹{amount} has been recorded.")
+
+

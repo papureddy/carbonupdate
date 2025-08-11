@@ -1,0 +1,40 @@
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+def send_confirmation_email(to_email, donor_name, amount):
+    # Your email credentials
+    sender_email = "your_email@gmail.com"
+    sender_password = "your_app_password"  # Use App Password if 2FA enabled
+    
+    # Setup the MIME
+    message = MIMEMultipart()
+    message['From'] = sender_email
+    message['To'] = to_email
+    message['Subject'] = "Thank you for your donation! 🌱"
+
+    # Email body
+    body = f"""
+    Hi {donor_name},
+
+    Thank you for your generous donation of ₹{amount} towards planting trees. 
+    Your support means a lot to us and helps us make the world greener!
+
+    Best regards,
+    The Tree Donation Team
+    """
+    message.attach(MIMEText(body, 'plain'))
+
+    try:
+        # Connect to Gmail SMTP server and send email
+        server = smtplib.SMTP('smtp.gmail.com', 587)
+        server.starttls()
+        server.login(sender_email, sender_password)
+        text = message.as_string()
+        server.sendmail(sender_email, to_email, text)
+        server.quit()
+        return True
+    except Exception as e:
+        print(f"Error sending email: {e}")
+        return False
+

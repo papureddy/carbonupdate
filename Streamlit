@@ -1,0 +1,12 @@
+if submit:
+    # ... validation code ...
+
+    donation_col.insert_one(donation_record)
+    
+    # Send email
+    email_sent = send_confirmation_email(email, name, amount)
+    if email_sent:
+        st.success(f"🎉 Thank you, {name}! A confirmation email has been sent to {email}.")
+    else:
+        st.warning("⚠️ Donation recorded but failed to send confirmation email.")
+
